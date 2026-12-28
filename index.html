@@ -4,14 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Birthday Wish</title>
-<meta name="claude:search" content="A interactive birthday wish page with a tap-to-open letter, a birthday cake with four candles to blow out, a photo slideshow, balloons and confetti crackers. Users customise their name, message and four photos.">
+
+<!-- Social preview (Open Graph and Twitter cards) -->
+<meta name="description" content="A personalised birthday wish with a tap-to-open letter, a cake with four candles, a photo slideshow, balloons and confetti.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Happy Birthday!">
+<meta property="og:description" content="A personalised birthday wish with a tap-to-open letter, a cake with four candles, a photo slideshow, balloons and confetti.">
+<meta property="og:image" content="https://ashessengupta551-creator.github.io/birthday-wish-/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:url" content="https://ashessengupta551-creator.github.io/birthday-wish-/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Happy Birthday!">
+<meta name="twitter:description" content="A personalised birthday wish with a tap-to-open letter, a cake with four candles, a photo slideshow, balloons and confetti.">
+<meta name="twitter:image" content="https://ashessengupta551-creator.github.io/birthday-wish-/social-preview.png">
+
 <style>
   :root {
-    --pink: #ff8fb1;
-    --peach: #ffd6a5;
-    --mint: #a8e6cf;
-    --lilac: #c7b8ff;
-    --sky: #9ad8ff;
     --ink: #4a3b52;
     --paper: #fffaf3;
     --card: #ffffff;
@@ -150,10 +159,18 @@
     cursor: pointer;
     box-shadow: 0 6px 18px rgba(255, 110, 150, .35);
     transition: transform .15s;
+    width: 100%;
+  }
+  .btn.alt {
+    background: #fff;
+    color: #d6457e;
+    box-shadow: none;
+    border: 2px solid #ffb3c6;
   }
   .btn:active { transform: scale(.96); }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .error { color: #c0392b; font-size: .9rem; min-height: 1.1em; }
+  .ready-actions { display: grid; gap: 12px; margin-top: 10px; }
 
   /* ---------- Envelope / letter ---------- */
   .envelope {
@@ -241,7 +258,7 @@
   .candle-btn.out .flame { opacity: 0; transform: translateX(-50%) scale(.2); }
   .candle-btn.out .smoke { animation: smoke 1.6s ease-out forwards; }
   .candle-btn.lit:hover .flame { transform: translateX(-50%) scale(1.1); }
-  .candle-btn:focus-visible { outline: 3px dashed var(--lilac); outline-offset: 4px; border-radius: 8px; }
+  .candle-btn:focus-visible { outline: 3px dashed #c7b8ff; outline-offset: 4px; border-radius: 8px; }
   @keyframes flicker {
     from { transform: translateX(-50%) scaleY(1) rotate(-2deg); }
     to { transform: translateX(-50%) scaleY(1.08) rotate(2deg); }
@@ -296,16 +313,16 @@
 
 <main>
 
-  <!-- ===== Screen 1: Setup ===== -->
+  <!-- ===== Screen 1: Creator form ===== -->
   <section id="setup" class="panel">
     <div style="font-size:2.6rem;">🎂🎈</div>
     <h1>Create a Birthday Wish</h1>
-    <p class="sub">Fill in the details, then share the magic.</p>
+    <p class="sub">Fill in the details, then create a wish file to share.</p>
 
     <form id="setupForm" novalidate>
       <label>
         Who is it for?
-        <input type="text" id="toName" maxlength="40" placeholder="e.g. Priya" required>
+        <input type="text" id="toName" maxlength="40" placeholder="e.g. Priya">
       </label>
 
       <label>
@@ -319,11 +336,27 @@
       </div>
 
       <div class="error" id="setupError"></div>
-      <button class="btn" type="submit" id="startBtn">Create my wish 🎁</button>
+      <button class="btn" type="submit" id="startBtn">Create wish file 🎁</button>
     </form>
   </section>
 
-  <!-- ===== Screen 2: Letter ===== -->
+  <!-- ===== Screen 2: Wish file ready (creator) ===== -->
+  <section id="readyScreen" class="panel hidden">
+    <div style="font-size:2.4rem;">🎉🎁</div>
+    <h1 id="readyTitle">Your wish is ready</h1>
+    <p class="sub" id="readySize"></p>
+    <p class="sub">Send this file to the birthday person. They open it in any browser on their phone or computer, and it works without internet.</p>
+
+    <div class="ready-actions">
+      <button class="btn" id="shareBtn">Share wish 📤</button>
+      <button class="btn alt" id="downloadBtn">Download file ⬇️</button>
+      <button class="btn alt" id="previewBtn">Preview 👀</button>
+      <button class="btn alt" id="newBtn">Make another wish</button>
+    </div>
+    <p class="hint" style="margin-top:14px;">On WhatsApp, send the file as a document so it arrives unchanged.</p>
+  </section>
+
+  <!-- ===== Screen 3: Letter (birthday person's view) ===== -->
   <section id="letterScreen" class="panel hidden">
     <h1 id="letterTitle">A letter for you 💌</h1>
     <p class="sub">Tap the envelope to open it</p>
@@ -343,7 +376,7 @@
     </div>
   </section>
 
-  <!-- ===== Screen 3: Cake + photos ===== -->
+  <!-- ===== Screen 4: Cake + photos ===== -->
   <section id="cakeScreen" class="panel hidden">
     <h1>Make a wish! 🌟</h1>
     <p class="sub">Tap each candle to blow it out</p>
@@ -364,7 +397,7 @@
     </div>
   </section>
 
-  <!-- ===== Screen 4: Finale ===== -->
+  <!-- ===== Screen 5: Finale ===== -->
   <section id="finaleScreen" class="panel hidden">
     <div class="finale" id="finaleText">Again, very very Happy Birthday</div>
     <div class="finale-sub">🎉🎈🥳🎂🎈🎉</div>
@@ -380,7 +413,17 @@
   const BALLOON_COLORS = ['#ff8fb1', '#ffd166', '#a8e6cf', '#c7b8ff', '#9ad8ff', '#ffb38a'];
   const CONFETTI_COLORS = ['#ff7aa2', '#ffd166', '#7fe0c0', '#b59bff', '#7cc8ff', '#ffa562'];
 
+  // Copy of this page as first loaded. Each wish file is built from it.
+  const TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  // A generated wish file carries its data here.
+  const WISH = window.WISH_DATA || null;
+
   const state = { name: '', message: '', photos: [], blown: 0 };
+  let wishBlob = null;
+  let wishUrl = null;
+  let wishName = 'birthday-wish.html';
+  let photoFiles = [null, null, null, null];
 
   /* ---------- Decorations ---------- */
   const deco = $('deco');
@@ -416,7 +459,6 @@
     }
   }
   function crackerPop(x, y) {
-    // a party-popper style puff of colored dots
     for (let i = 0; i < 14; i++) {
       const d = document.createElement('div');
       d.className = 'cracker';
@@ -446,23 +488,26 @@
   setInterval(() => spawnBalloon(false), 2200);
 
   /* ---------- Screen switching ---------- */
-  const screens = ['setup', 'letterScreen', 'cakeScreen', 'finaleScreen'];
+  const screens = ['setup', 'readyScreen', 'letterScreen', 'cakeScreen', 'finaleScreen'];
   function show(id) {
     screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     window.scrollTo(0, 0);
   }
 
-  /* ---------- Setup: photo slots ---------- */
+  /* ---------- Creator: photo slots ---------- */
   const photoSlots = $('photoSlots');
-  const photoFiles = [null, null, null, null];
-  for (let i = 0; i < 4; i++) {
-    const slot = document.createElement('label');
-    slot.className = 'photo-slot';
-    slot.innerHTML = `<span>Photo ${i + 1}</span>
-      <img alt="" hidden>
-      <input type="file" accept="image/*" data-i="${i}">`;
-    photoSlots.appendChild(slot);
+  function buildPhotoSlots() {
+    photoSlots.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const slot = document.createElement('label');
+      slot.className = 'photo-slot';
+      slot.innerHTML = `<span>Photo ${i + 1}</span>
+        <img alt="" hidden>
+        <input type="file" accept="image/*" data-i="${i}">`;
+      photoSlots.appendChild(slot);
+    }
   }
+  buildPhotoSlots();
   photoSlots.addEventListener('change', (e) => {
     const input = e.target;
     const i = Number(input.dataset.i);
@@ -474,32 +519,125 @@
     img.hidden = false;
   });
 
-  /* ---------- Setup submit ---------- */
-  $('setupForm').addEventListener('submit', (e) => {
+  // Shrink a photo so the wish file stays small. Returns a JPEG data URL.
+  function shrinkImage(file, maxSide = 800, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read a photo.')); };
+      img.src = url;
+    });
+  }
+
+  function safeJson(value) {
+    return JSON.stringify(value).replace(/</g, '\\u003c');
+  }
+
+  function fileSlug(name) {
+    return name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'wish';
+  }
+
+  /* ---------- Creator: build the wish file ---------- */
+  $('setupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('toName').value.trim();
     const message = $('message').value.trim();
     const err = $('setupError');
+    const btn = $('startBtn');
     if (!name) { err.textContent = 'Please enter a name.'; return; }
     if (!message) { err.textContent = 'Please write a message.'; return; }
     if (photoFiles.some(f => !f)) { err.textContent = 'Please add all four photos.'; return; }
     err.textContent = '';
 
-    state.name = name;
-    state.message = message;
-    state.photos = photoFiles.map(f => URL.createObjectURL(f));
-    state.blown = 0;
+    btn.disabled = true;
+    btn.textContent = 'Preparing…';
+    try {
+      const photos = await Promise.all(photoFiles.map(f => shrinkImage(f)));
+      const data = { name, message, photos };
+      const html = TEMPLATE.replace('</head>', () =>
+        `<script>window.WISH_DATA=${safeJson(data)};<\/script>\n</head>`);
 
-    $('letterTitle').textContent = `A letter for ${name} 💌`;
-    $('letterHeading').textContent = `Dear ${name},`;
-    $('letterMsg').textContent = message;
-    $('envelope').classList.remove('open');
-    $('letterBody').classList.add('hidden');
-    show('letterScreen');
-    balloonsBurst();
+      wishBlob = new Blob([html], { type: 'text/html' });
+      if (wishUrl) URL.revokeObjectURL(wishUrl);
+      wishUrl = URL.createObjectURL(wishBlob);
+      wishName = `birthday-wish-${fileSlug(name)}.html`;
+
+      $('readyTitle').textContent = `Wish for ${name} is ready 🎉`;
+      $('readySize').textContent = `File size: ${(wishBlob.size / 1024 / 1024).toFixed(2)} MB`;
+      show('readyScreen');
+      celebrate();
+    } catch (ex) {
+      err.textContent = 'Something went wrong with the photos. Please try different images.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create wish file 🎁';
+    }
   });
 
-  /* ---------- Letter ---------- */
+  /* ---------- Creator: ready screen actions ---------- */
+  function downloadWish() {
+    const a = document.createElement('a');
+    a.href = wishUrl;
+    a.download = wishName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  $('downloadBtn').addEventListener('click', downloadWish);
+
+  $('shareBtn').addEventListener('click', async () => {
+    const file = new File([wishBlob], wishName, { type: 'text/html' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Birthday Wish',
+          text: `A birthday wish for ${$('toName').value.trim()} 🎂`
+        });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    downloadWish();
+  });
+
+  $('previewBtn').addEventListener('click', () => {
+    window.open(wishUrl, '_blank');
+  });
+
+  $('newBtn').addEventListener('click', () => {
+    $('setupForm').reset();
+    photoFiles = [null, null, null, null];
+    buildPhotoSlots();
+    $('setupError').textContent = '';
+    show('setup');
+  });
+
+  /* ---------- Birthday person's view ---------- */
+  function startViewer(data) {
+    state.name = data.name;
+    state.message = data.message;
+    state.photos = data.photos;
+    state.blown = 0;
+    $('letterTitle').textContent = `A letter for ${data.name} 💌`;
+    $('letterHeading').textContent = `Dear ${data.name},`;
+    $('letterMsg').textContent = data.message;
+    $('replayBtn').classList.add('hidden');
+    show('letterScreen');
+    balloonsBurst();
+  }
+
   let opened = false;
   function openLetter() {
     if (opened) return;
@@ -516,7 +654,6 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLetter(); }
   });
 
-  /* ---------- Cake ---------- */
   function buildCake() {
     const wrap = $('candles');
     wrap.innerHTML = '';
@@ -544,7 +681,7 @@
     const rect = btn.getBoundingClientRect();
     crackerPop(rect.left + rect.width / 2, rect.top);
 
-    const index = state.blown;     // 0..3
+    const index = state.blown;
     state.blown++;
     showPhoto(index);
 
@@ -564,7 +701,7 @@
     card.innerHTML = '';
     card.style.setProperty('--tilt', TILTS[index % TILTS.length]);
     card.style.animation = 'none';
-    void card.offsetWidth;              // restart the pop animation
+    void card.offsetWidth;
     card.style.animation = '';
     const img = document.createElement('img');
     img.src = state.photos[index];
@@ -573,12 +710,15 @@
     $('counter').textContent = `Memory ${index + 1} of 4`;
   }
 
-  /* ---------- Finale ---------- */
+  let finaleTimer = null;
   function showFinale() {
     $('finaleText').textContent = 'Again, very very Happy Birthday';
     show('finaleScreen');
     celebrate();
-    setInterval(() => { if (!$('finaleScreen').classList.contains('hidden')) celebrate(); }, 2600);
+    if (finaleTimer) clearInterval(finaleTimer);
+    finaleTimer = setInterval(() => {
+      if (!$('finaleScreen').classList.contains('hidden')) celebrate();
+    }, 2600);
   }
 
   $('replayBtn').addEventListener('click', () => {
@@ -589,6 +729,13 @@
     state.blown = 0;
     show('setup');
   });
+
+  /* ---------- Start ---------- */
+  if (WISH) {
+    startViewer(WISH);
+  } else {
+    show('setup');
+  }
 })();
 </script>
 </body>
