@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Birthday Wish</title>
+<meta name="claude:search" content="A interactive birthday wish page with a tap-to-open letter, a birthday cake with four candles to blow out, a photo slideshow, balloons and confetti crackers. Users customise their name, message and four photos.">
+<style>
+  :root {
+    --pink: #ff8fb1;
+    --peach: #ffd6a5;
+    --mint: #a8e6cf;
+    --lilac: #c7b8ff;
+    --sky: #9ad8ff;
+    --ink: #4a3b52;
+    --paper: #fffaf3;
+    --card: #ffffff;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, #ffe3ef 0%, #fff1dc 45%, #e3f4ff 100%);
+    overflow-x: hidden;
+  }
+  button, input, textarea { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- Floating decorations ---------- */
+  .balloon {
+    position: fixed;
+    bottom: -120px;
+    width: 46px;
+    height: 56px;
+    border-radius: 50% 50% 48% 48%;
+    opacity: .85;
+    animation: rise linear forwards;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .balloon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -40px;
+    width: 1px;
+    height: 40px;
+    background: #9b8aa0;
+  }
+  @keyframes rise {
+    to { transform: translateY(calc(-100vh - 200px)) translateX(var(--drift, 0px)); }
+  }
+  .bit {
+    position: fixed;
+    width: 10px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 50;
+    animation: fall linear forwards;
+    border-radius: 2px;
+  }
+  @keyframes fall {
+    to { transform: translate(var(--dx, 0), 110vh) rotate(var(--rot, 720deg)); opacity: 0; }
+  }
+  .cracker {
+    position: fixed;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 50;
+    animation: burst .9s ease-out forwards;
+  }
+  @keyframes burst {
+    to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; }
+  }
+  @keyframes wiggle {
+    0%,100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+
+  /* ---------- Layout ---------- */
+  main {
+    position: relative;
+    z-index: 5;
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .panel {
+    width: min(480px, 100%);
+    background: var(--card);
+    border-radius: 24px;
+    padding: 28px 22px;
+    box-shadow: 0 12px 40px rgba(120, 70, 110, .18);
+    text-align: center;
+  }
+  h1 { font-size: 1.6rem; margin: .2rem 0 .6rem; color: #d6457e; }
+  p.sub { margin: 0 0 1rem; opacity: .8; }
+
+  /* ---------- Setup form ---------- */
+  form { display: grid; gap: 14px; text-align: left; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: .95rem; }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 2px solid #ffd0e0;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input[type="file"] { font-size: .9rem; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .photo-slot {
+    border: 2px dashed #c9b8ff;
+    border-radius: 14px;
+    padding: 8px;
+    display: grid;
+    gap: 6px;
+    font-size: .8rem;
+    font-weight: 600;
+    text-align: center;
+    background: #faf7ff;
+  }
+  .photo-slot img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .btn {
+    display: inline-block;
+    border: none;
+    padding: 13px 24px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff7aa2, #ffb36b);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(255, 110, 150, .35);
+    transition: transform .15s;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .error { color: #c0392b; font-size: .9rem; min-height: 1.1em; }
+
+  /* ---------- Envelope / letter ---------- */
+  .envelope {
+    width: min(300px, 80vw);
+    height: 190px;
+    margin: 10px auto 18px;
+    position: relative;
+    cursor: pointer;
+    animation: wiggle 2.4s ease-in-out infinite;
+  }
+  .envelope .body {
+    position: absolute; inset: 0;
+    background: linear-gradient(#ffd0e0, #ffb3cc);
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(180, 60, 110, .25);
+  }
+  .envelope .flap {
+    position: absolute; top: 0; left: 0; right: 0; height: 50%;
+    background: #ff9ac0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border-radius: 14px 14px 0 0;
+    transform-origin: top;
+    transition: transform .6s ease;
+  }
+  .envelope .heart {
+    position: absolute; left: 50%; top: 48%;
+    transform: translate(-50%, -50%);
+    font-size: 2rem;
+  }
+  .envelope.open .flap { transform: rotateX(180deg); }
+  .envelope.open .heart { display: none; }
+  .hint { font-size: .9rem; opacity: .7; margin-top: 4px; }
+
+  .letter {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 22px 20px;
+    text-align: left;
+    line-height: 1.6;
+    box-shadow: inset 0 0 0 2px #ffe0ea;
+    animation: slideUp .7s ease both;
+  }
+  .letter h2 { margin: 0 0 .6rem; color: #d6457e; font-size: 1.3rem; text-align: center; }
+  .letter .msg { white-space: pre-wrap; word-wrap: break-word; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Cake ---------- */
+  .cake-wrap { position: relative; width: min(300px, 80vw); margin: 0 auto; }
+  .cake { position: relative; height: 190px; }
+  .cake .layer {
+    position: absolute; left: 0; right: 0;
+    border-radius: 16px;
+  }
+  .cake .bottom { bottom: 0; height: 110px; background: linear-gradient(#ffb3c6, #ff8fa8); box-shadow: 0 8px 18px rgba(200,60,100,.25); }
+  .cake .top { bottom: 110px; height: 60px; margin: 0 14px; background: linear-gradient(#fff4fa, #ffd9ea); border-radius: 14px 14px 10px 10px; }
+  .cake .icing { position: absolute; left: 0; right: 0; bottom: 92px; height: 26px; margin: 0 14px; background: #fff; border-radius: 0 0 16px 16px; }
+  .candles { position: absolute; left: 0; right: 0; bottom: 170px; display: flex; justify-content: space-around; padding: 0 30px; }
+  .candle-btn {
+    background: none; border: none; padding: 0; cursor: pointer;
+    position: relative; width: 26px; height: 74px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .candle-btn .stick {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 12px; height: 56px; border-radius: 4px;
+    background: repeating-linear-gradient(135deg, #ffd166 0 6px, #ff9ecf 6px 12px);
+  }
+  .candle-btn .flame {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    width: 16px; height: 24px;
+    background: radial-gradient(circle at 50% 70%, #fff7a0 0 30%, #ffb020 60%, #ff6a00 100%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    animation: flicker .3s ease-in-out infinite alternate;
+    transform-origin: bottom center;
+    transition: opacity .3s, transform .3s;
+  }
+  .candle-btn .smoke {
+    position: absolute; left: 50%; top: -6px; transform: translateX(-50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #bbb; opacity: 0; pointer-events: none;
+  }
+  .candle-btn.out .flame { opacity: 0; transform: translateX(-50%) scale(.2); }
+  .candle-btn.out .smoke { animation: smoke 1.6s ease-out forwards; }
+  .candle-btn.lit:hover .flame { transform: translateX(-50%) scale(1.1); }
+  .candle-btn:focus-visible { outline: 3px dashed var(--lilac); outline-offset: 4px; border-radius: 8px; }
+  @keyframes flicker {
+    from { transform: translateX(-50%) scaleY(1) rotate(-2deg); }
+    to { transform: translateX(-50%) scaleY(1.08) rotate(2deg); }
+  }
+  @keyframes smoke {
+    0% { opacity: .8; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -60px) scale(3); }
+  }
+  .cake-hint { margin-top: 14px; font-size: .95rem; opacity: .8; min-height: 1.4em; }
+
+  /* ---------- Photo stage ---------- */
+  .photo-card {
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 12px 12px 18px;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(120, 70, 110, .25);
+    transform: rotate(var(--tilt, -2deg));
+    animation: pop .6s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .photo-card img {
+    width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(.6) rotate(-10deg); }
+    to { opacity: 1; transform: rotate(var(--tilt, -2deg)); }
+  }
+  .counter { font-size: .9rem; opacity: .7; margin: 8px 0 0; }
+
+  /* ---------- Finale ---------- */
+  .finale {
+    font-family: "Brush Script MT", "Segoe Script", cursive;
+    font-size: clamp(1.8rem, 6vw, 2.6rem);
+    color: #d6457e;
+    line-height: 1.25;
+    animation: pop .8s cubic-bezier(.2,1.4,.4,1) both;
+    text-shadow: 0 2px 0 #fff;
+  }
+  .finale-sub { font-size: 1.4rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- Decorative layer -->
+<div id="deco" aria-hidden="true"></div>
+
+<main>
+
+  <!-- ===== Screen 1: Setup ===== -->
+  <section id="setup" class="panel">
+    <div style="font-size:2.6rem;">🎂🎈</div>
+    <h1>Create a Birthday Wish</h1>
+    <p class="sub">Fill in the details, then share the magic.</p>
+
+    <form id="setupForm" novalidate>
+      <label>
+        Who is it for?
+        <input type="text" id="toName" maxlength="40" placeholder="e.g. Priya" required>
+      </label>
+
+      <label>
+        Your personal message
+        <textarea id="message" maxlength="800" placeholder="Write something from your heart..."></textarea>
+      </label>
+
+      <div>
+        <div style="font-weight:600;font-size:.95rem;margin-bottom:6px;">Four photos (they appear after each candle)</div>
+        <div class="photos" id="photoSlots"></div>
+      </div>
+
+      <div class="error" id="setupError"></div>
+      <button class="btn" type="submit" id="startBtn">Create my wish 🎁</button>
+    </form>
+  </section>
+
+  <!-- ===== Screen 2: Letter ===== -->
+  <section id="letterScreen" class="panel hidden">
+    <h1 id="letterTitle">A letter for you 💌</h1>
+    <p class="sub">Tap the envelope to open it</p>
+
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open letter">
+      <div class="body"></div>
+      <div class="flap"></div>
+      <div class="heart">💖</div>
+    </div>
+
+    <div id="letterBody" class="hidden">
+      <div class="letter">
+        <h2 id="letterHeading"></h2>
+        <div class="msg" id="letterMsg"></div>
+      </div>
+      <p style="margin-top:16px;"><button class="btn" id="toCakeBtn">Next: the cake 🎂</button></p>
+    </div>
+  </section>
+
+  <!-- ===== Screen 3: Cake + photos ===== -->
+  <section id="cakeScreen" class="panel hidden">
+    <h1>Make a wish! 🌟</h1>
+    <p class="sub">Tap each candle to blow it out</p>
+
+    <div class="cake-wrap">
+      <div class="candles" id="candles"></div>
+      <div class="cake">
+        <div class="layer bottom"></div>
+        <div class="layer top"></div>
+        <div class="icing"></div>
+      </div>
+    </div>
+    <div class="cake-hint" id="cakeHint">Tap a candle 🕯️</div>
+
+    <div id="photoArea" class="hidden" style="margin-top:14px;">
+      <div class="photo-card" id="photoCard"></div>
+      <div class="counter" id="counter"></div>
+    </div>
+  </section>
+
+  <!-- ===== Screen 4: Finale ===== -->
+  <section id="finaleScreen" class="panel hidden">
+    <div class="finale" id="finaleText">Again, very very Happy Birthday</div>
+    <div class="finale-sub">🎉🎈🥳🎂🎈🎉</div>
+    <p style="margin-top:18px;"><button class="btn" id="replayBtn">Start over</button></p>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TILTS = ['-2deg', '2deg', '-1deg', '3deg'];
+  const BALLOON_COLORS = ['#ff8fb1', '#ffd166', '#a8e6cf', '#c7b8ff', '#9ad8ff', '#ffb38a'];
+  const CONFETTI_COLORS = ['#ff7aa2', '#ffd166', '#7fe0c0', '#b59bff', '#7cc8ff', '#ffa562'];
+
+  const state = { name: '', message: '', photos: [], blown: 0 };
+
+  /* ---------- Decorations ---------- */
+  const deco = $('deco');
+  function spawnBalloon(initial) {
+    const b = document.createElement('div');
+    b.className = 'balloon';
+    const size = 40 + Math.random() * 30;
+    b.style.width = size + 'px';
+    b.style.height = size * 1.2 + 'px';
+    b.style.left = Math.random() * 100 + 'vw';
+    b.style.background = BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
+    b.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+    const dur = 12 + Math.random() * 10;
+    b.style.animationDuration = dur + 's';
+    if (initial) b.style.animationDelay = -Math.random() * dur + 's';
+    deco.appendChild(b);
+    b.addEventListener('animationend', () => b.remove());
+  }
+  function confettiBurst(x, y, count = 40) {
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement('div');
+      c.className = 'bit';
+      c.style.left = x + 'px';
+      c.style.top = y + 'px';
+      c.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      c.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px');
+      c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+      c.style.animationDuration = (1.4 + Math.random() * 1.2) + 's';
+      c.style.position = 'fixed';
+      c.style.transform = 'translate(0,0)';
+      document.body.appendChild(c);
+      c.addEventListener('animationend', () => c.remove());
+    }
+  }
+  function crackerPop(x, y) {
+    // a party-popper style puff of colored dots
+    for (let i = 0; i < 14; i++) {
+      const d = document.createElement('div');
+      d.className = 'cracker';
+      d.style.left = (x - 7) + 'px';
+      d.style.top = (y - 7) + 'px';
+      d.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      const angle = (Math.PI * 2 * i) / 14;
+      const dist = 70 + Math.random() * 40;
+      d.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      d.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      document.body.appendChild(d);
+      d.addEventListener('animationend', () => d.remove());
+    }
+    confettiBurst(x, y, 24);
+  }
+  function celebrate() {
+    const w = window.innerWidth, h = window.innerHeight;
+    crackerPop(w * 0.25, h * 0.3);
+    crackerPop(w * 0.75, h * 0.3);
+    setTimeout(() => confettiBurst(w / 2, h * 0.2, 60), 250);
+  }
+  function balloonsBurst() {
+    for (let i = 0; i < 6; i++) setTimeout(() => spawnBalloon(false), i * 180);
+  }
+
+  for (let i = 0; i < 9; i++) spawnBalloon(true);
+  setInterval(() => spawnBalloon(false), 2200);
+
+  /* ---------- Screen switching ---------- */
+  const screens = ['setup', 'letterScreen', 'cakeScreen', 'finaleScreen'];
+  function show(id) {
+    screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Setup: photo slots ---------- */
+  const photoSlots = $('photoSlots');
+  const photoFiles = [null, null, null, null];
+  for (let i = 0; i < 4; i++) {
+    const slot = document.createElement('label');
+    slot.className = 'photo-slot';
+    slot.innerHTML = `<span>Photo ${i + 1}</span>
+      <img alt="" hidden>
+      <input type="file" accept="image/*" data-i="${i}">`;
+    photoSlots.appendChild(slot);
+  }
+  photoSlots.addEventListener('change', (e) => {
+    const input = e.target;
+    const i = Number(input.dataset.i);
+    const file = input.files && input.files[0];
+    const img = input.parentElement.querySelector('img');
+    if (!file) { photoFiles[i] = null; img.hidden = true; return; }
+    photoFiles[i] = file;
+    img.src = URL.createObjectURL(file);
+    img.hidden = false;
+  });
+
+  /* ---------- Setup submit ---------- */
+  $('setupForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('toName').value.trim();
+    const message = $('message').value.trim();
+    const err = $('setupError');
+    if (!name) { err.textContent = 'Please enter a name.'; return; }
+    if (!message) { err.textContent = 'Please write a message.'; return; }
+    if (photoFiles.some(f => !f)) { err.textContent = 'Please add all four photos.'; return; }
+    err.textContent = '';
+
+    state.name = name;
+    state.message = message;
+    state.photos = photoFiles.map(f => URL.createObjectURL(f));
+    state.blown = 0;
+
+    $('letterTitle').textContent = `A letter for ${name} 💌`;
+    $('letterHeading').textContent = `Dear ${name},`;
+    $('letterMsg').textContent = message;
+    $('envelope').classList.remove('open');
+    $('letterBody').classList.add('hidden');
+    show('letterScreen');
+    balloonsBurst();
+  });
+
+  /* ---------- Letter ---------- */
+  let opened = false;
+  function openLetter() {
+    if (opened) return;
+    opened = true;
+    $('envelope').classList.add('open');
+    setTimeout(() => {
+      $('envelope').style.display = 'none';
+      $('letterBody').classList.remove('hidden');
+      celebrate();
+    }, 600);
+  }
+  $('envelope').addEventListener('click', openLetter);
+  $('envelope').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLetter(); }
+  });
+
+  /* ---------- Cake ---------- */
+  function buildCake() {
+    const wrap = $('candles');
+    wrap.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'candle-btn lit';
+      btn.setAttribute('aria-label', `Candle ${i + 1}, tap to blow out`);
+      btn.innerHTML = '<span class="stick"></span><span class="flame"></span><span class="smoke"></span>';
+      btn.addEventListener('click', () => blowCandle(btn));
+      wrap.appendChild(btn);
+    }
+    $('photoArea').classList.add('hidden');
+    $('cakeHint').textContent = 'Tap a candle 🕯️';
+  }
+
+  $('toCakeBtn').addEventListener('click', () => {
+    buildCake();
+    show('cakeScreen');
+  });
+
+  function blowCandle(btn) {
+    if (btn.classList.contains('out')) return;
+    btn.classList.remove('lit');
+    btn.classList.add('out');
+    const rect = btn.getBoundingClientRect();
+    crackerPop(rect.left + rect.width / 2, rect.top);
+
+    const index = state.blown;     // 0..3
+    state.blown++;
+    showPhoto(index);
+
+    const remaining = 4 - state.blown;
+    if (remaining > 0) {
+      $('cakeHint').textContent = `${remaining} candle${remaining > 1 ? 's' : ''} left 🕯️`;
+    } else {
+      $('cakeHint').textContent = 'All candles blown! 🎉';
+      setTimeout(showFinale, 3200);
+    }
+  }
+
+  function showPhoto(index) {
+    const area = $('photoArea');
+    const card = $('photoCard');
+    area.classList.remove('hidden');
+    card.innerHTML = '';
+    card.style.setProperty('--tilt', TILTS[index % TILTS.length]);
+    card.style.animation = 'none';
+    void card.offsetWidth;              // restart the pop animation
+    card.style.animation = '';
+    const img = document.createElement('img');
+    img.src = state.photos[index];
+    img.alt = `Photo ${index + 1}`;
+    card.appendChild(img);
+    $('counter').textContent = `Memory ${index + 1} of 4`;
+  }
+
+  /* ---------- Finale ---------- */
+  function showFinale() {
+    $('finaleText').textContent = 'Again, very very Happy Birthday';
+    show('finaleScreen');
+    celebrate();
+    setInterval(() => { if (!$('finaleScreen').classList.contains('hidden')) celebrate(); }, 2600);
+  }
+
+  $('replayBtn').addEventListener('click', () => {
+    opened = false;
+    $('envelope').style.display = '';
+    $('envelope').classList.remove('open');
+    $('letterBody').classList.add('hidden');
+    state.blown = 0;
+    show('setup');
+  });
+})();
+</script>
+</body>
+</html>
