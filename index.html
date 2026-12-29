@@ -916,19 +916,17 @@
 
   async function startMic() {
     if (micStream) return { ok: true };
+    const inAppViewer = !['http:', 'https:'].includes(location.protocol);
+    const openInChrome = 'Blowing needs the wish to be opened from a web link. You can tap each candle instead.';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return {
-        ok: false,
-        reason: location.protocol === 'file:'
-          ? 'Open this file in Chrome to use the microphone.'
-          : 'This browser cannot use the microphone. Open the link in Chrome.'
-      };
+      return { ok: false, reason: inAppViewer ? openInChrome : 'This browser cannot use the microphone. Open the link in Chrome.' };
     }
     try {
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
     } catch (e) {
+      if (inAppViewer) return { ok: false, reason: openInChrome };
       const reasons = {
         NotAllowedError: 'Microphone is blocked. Allow it for this site in Chrome settings.',
         NotFoundError: 'No microphone was found on this device.',
