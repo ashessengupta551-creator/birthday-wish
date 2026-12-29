@@ -256,7 +256,8 @@
     background: #bbb; opacity: 0; pointer-events: none;
   }
   .candle-btn.out .flame { opacity: 0; transform: translateX(-50%) scale(.2); }
-  .candle-btn.out .smoke { animation: smoke 1.6s ease-out forwards; }
+  .candle-btn.blowing .flame { opacity: 0; transition: opacity 2.6s ease; }
+  .candle-btn.blowing .smoke { animation: smoke 3s ease-out forwards; }
   .candle-btn.lit:hover .flame { transform: translateX(-50%) scale(1.1); }
   .candle-btn:focus-visible { outline: 3px dashed #c7b8ff; outline-offset: 4px; border-radius: 8px; }
   @keyframes flicker {
@@ -359,12 +360,28 @@
   .btn { width: 100%; padding: 14px 20px; }
   #letterScreen .btn, #cakeScreen .btn, #finaleScreen .btn { width: auto; }
   .photo-card img { max-height: 55vh; }
+  .mute {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 20;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: none;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(120, 70, 110, .25);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0;
+  }
 </style>
 </head>
 <body>
 
 <!-- Decorative layer -->
 <div id="deco" aria-hidden="true"></div>
+<button class="mute hidden" id="muteBtn" aria-label="Mute music">🔊</button>
 
 <main>
 
@@ -434,7 +451,7 @@
   <!-- ===== Screen 4: Cake + photos ===== -->
   <section id="cakeScreen" class="panel hidden">
     <h1>Make a wish! 🌟</h1>
-    <p class="sub">Tap each candle to blow it out</p>
+    <p class="sub">Blow into the phone, or tap each candle to blow it out</p>
 
     <div class="cake-wrap">
       <div class="candles" id="candles"></div>
@@ -445,6 +462,7 @@
       </div>
     </div>
     <div class="cake-hint" id="cakeHint">Tap a candle 🕯️</div>
+    <button class="btn alt" id="micBtn" style="margin-top:12px;">🎤 Turn on microphone</button>
 
     <div id="photoArea" class="hidden" style="margin-top:14px;">
       <div class="photo-card" id="photoCard"></div>
@@ -689,6 +707,7 @@
     $('letterHeading').textContent = `Dear ${data.name},`;
     $('letterMsg').textContent = data.message;
     $('replayBtn').classList.add('hidden');
+    $('muteBtn').classList.remove('hidden');
     show('letterScreen');
     balloonsBurst();
   }
@@ -697,6 +716,7 @@
   function openLetter() {
     if (opened) return;
     opened = true;
+    if (musicOn) startMusic();
     $('envelope').classList.add('open');
     setTimeout(() => {
       $('envelope').style.display = 'none';
@@ -724,29 +744,64 @@
     $('cakeHint').textContent = 'Tap a candle 🕯️';
   }
 
+  async function tryMic() {
+    const result = await startMic();
+    $('cakeHint').textContent = result.ok
+      ? 'Blow into the phone or tap a candle 🕯️'
+      : result.reason + ' You can also tap a candle 🕯️';
+    $('micBtn').classList.toggle('hidden', result.ok);
+  }
+
   $('toCakeBtn').addEventListener('click', () => {
     buildCake();
     show('cakeScreen');
+    tryMic();
   });
+  $('micBtn').addEventListener('click', tryMic);
+
+  const photoQueue = [];
+  let photoBusy = false;
+  let session = 0;
 
   function blowCandle(btn) {
-    if (btn.classList.contains('out')) return;
+    if (btn.classList.contains('out') || btn.classList.contains('blowing')) return;
     btn.classList.remove('lit');
-    btn.classList.add('out');
+    btn.classList.add('blowing');
     const rect = btn.getBoundingClientRect();
     crackerPop(rect.left + rect.width / 2, rect.top);
 
     const index = state.blown;
     state.blown++;
-    showPhoto(index);
-
     const remaining = 4 - state.blown;
-    if (remaining > 0) {
-      $('cakeHint').textContent = `${remaining} candle${remaining > 1 ? 's' : ''} left 🕯️`;
-    } else {
+    $('cakeHint').textContent = remaining > 0
+      ? `${remaining} candle${remaining > 1 ? 's' : ''} left 🕯️`
+      : 'Last candle! 🎉';
+
+    const mySession = session;
+    setTimeout(() => {
+      if (mySession !== session) return;
+      btn.classList.remove('blowing');
+      btn.classList.add('out');
+      queuePhoto(index);
+    }, 3000);
+  }
+
+  function queuePhoto(index) {
+    photoQueue.push(index);
+    if (!photoBusy) nextPhoto();
+  }
+
+  function nextPhoto() {
+    if (!photoQueue.length) { photoBusy = false; return; }
+    photoBusy = true;
+    const index = photoQueue.shift();
+    showPhoto(index);
+    if (index === 3) {
+      stopMic();
       $('cakeHint').textContent = 'All candles blown! 🎉';
-      setTimeout(showFinale, 3200);
+      setTimeout(showFinale, 3000);
     }
+    setTimeout(nextPhoto, 2500);
   }
 
   function showPhoto(index) {
@@ -782,8 +837,153 @@
     $('envelope').classList.remove('open');
     $('letterBody').classList.add('hidden');
     state.blown = 0;
+    session++;
+    photoQueue.length = 0;
+    photoBusy = false;
+    stopMic();
+    stopMusic();
     show('setup');
   });
+
+  /* ---------- Soft birthday tune ---------- */
+  const NOTE_HZ = { G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+  const TUNE = [
+    ['G4', .5], ['G4', .5], ['A4', 1], ['G4', 1], ['C5', 1], ['B4', 2],
+    ['G4', .5], ['G4', .5], ['A4', 1], ['G4', 1], ['D5', 1], ['C5', 2],
+    ['G4', .5], ['G4', .5], ['G5', 1], ['E5', 1], ['C5', 1], ['B4', 1], ['A4', 2],
+    ['F5', .5], ['F5', .5], ['E5', 1], ['C5', 1], ['D5', 1], ['C5', 2]
+  ];
+  const BEAT = 0.7;
+  let audioCtx = null, musicOn = true, musicRunning = false, musicTimer = null, musicNodes = [];
+
+  function audio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTune(ctx) {
+    let t = ctx.currentTime + 0.1;
+    TUNE.forEach(([note, beats]) => {
+      const dur = beats * BEAT;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = NOTE_HZ[note];
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+      musicNodes.push(osc);
+      t += dur;
+    });
+    return t - ctx.currentTime;
+  }
+  function loopTune() {
+    if (!musicRunning) return;
+    const ctx = audio();
+    if (!ctx) return;
+    musicNodes = [];
+    const length = playTune(ctx);
+    musicTimer = setTimeout(loopTune, (length + 2.5) * 1000);
+  }
+  function startMusic() {
+    if (musicRunning || !musicOn) return;
+    musicRunning = true;
+    loopTune();
+  }
+  function stopMusic() {
+    musicRunning = false;
+    clearTimeout(musicTimer);
+    musicNodes.forEach(n => { try { n.stop(); } catch (e) {} });
+    musicNodes = [];
+  }
+
+  $('muteBtn').addEventListener('click', () => {
+    musicOn = !musicOn;
+    $('muteBtn').textContent = musicOn ? '🔊' : '🔇';
+    $('muteBtn').setAttribute('aria-label', musicOn ? 'Mute music' : 'Play music');
+    if (musicOn) { if (opened) startMusic(); } else stopMusic();
+  });
+
+  /* ---------- Blow into the phone to blow out candles ---------- */
+  const BLOW_LEVEL = 0.1;   // raise if nearby sounds trigger a candle; lower if blowing is missed
+  let micStream = null, micCtx = null, micAnalyser = null, micData = null, micFrame = null;
+  let loudSince = 0, lastBlow = 0;
+
+  async function startMic() {
+    if (micStream) return { ok: true };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return {
+        ok: false,
+        reason: location.protocol === 'file:'
+          ? 'Open this file in Chrome to use the microphone.'
+          : 'This browser cannot use the microphone. Open the link in Chrome.'
+      };
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+    } catch (e) {
+      const reasons = {
+        NotAllowedError: 'Microphone is blocked. Allow it for this site in Chrome settings.',
+        NotFoundError: 'No microphone was found on this device.',
+        NotReadableError: 'The microphone is being used by another app.'
+      };
+      return { ok: false, reason: reasons[e.name] || ('Microphone error: ' + e.name) };
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { stopMic(); return { ok: false, reason: 'This browser cannot process microphone sound.' }; }
+    micCtx = new AC();
+    if (micCtx.state === 'suspended') micCtx.resume();
+    const source = micCtx.createMediaStreamSource(micStream);
+    micAnalyser = micCtx.createAnalyser();
+    micAnalyser.fftSize = 1024;
+    source.connect(micAnalyser);
+    const silent = micCtx.createGain();
+    silent.gain.value = 0;
+    micAnalyser.connect(silent);
+    silent.connect(micCtx.destination);
+    micData = new Uint8Array(micAnalyser.fftSize);
+    loudSince = 0;
+    micFrame = requestAnimationFrame(listenForBlow);
+    return { ok: true };
+  }
+  function listenForBlow(now) {
+    if (!micAnalyser) return;
+    micAnalyser.getByteTimeDomainData(micData);
+    let sum = 0;
+    for (let i = 0; i < micData.length; i++) {
+      const v = (micData[i] - 128) / 128;
+      sum += v * v;
+    }
+    const level = Math.sqrt(sum / micData.length);
+    if (level > BLOW_LEVEL) {
+      if (!loudSince) loudSince = now;
+      if (now - loudSince > 150 && now - lastBlow > 900) {
+        lastBlow = now;
+        loudSince = 0;
+        const next = document.querySelector('#candles .candle-btn.lit');
+        if (next) blowCandle(next);
+      }
+    } else {
+      loudSince = 0;
+    }
+    micFrame = requestAnimationFrame(listenForBlow);
+  }
+  function stopMic() {
+    if (micFrame) cancelAnimationFrame(micFrame);
+    micFrame = null;
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (micCtx) micCtx.close();
+    micStream = null;
+    micCtx = null;
+    micAnalyser = null;
+  }
 
   /* ---------- Start ---------- */
   if (WISH) {
