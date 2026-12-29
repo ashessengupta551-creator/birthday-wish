@@ -256,8 +256,8 @@
     background: #bbb; opacity: 0; pointer-events: none;
   }
   .candle-btn.out .flame { opacity: 0; transform: translateX(-50%) scale(.2); }
-  .candle-btn.blowing .flame { opacity: 0; transition: opacity 2.6s ease; }
-  .candle-btn.blowing .smoke { animation: smoke 3s ease-out forwards; }
+  .candle-btn.blowing .flame { opacity: 0; transition: opacity 1s ease; }
+  .candle-btn.blowing .smoke { animation: smoke 1.2s ease-out forwards; }
   .candle-btn.lit:hover .flame { transform: translateX(-50%) scale(1.1); }
   .candle-btn:focus-visible { outline: 3px dashed #c7b8ff; outline-offset: 4px; border-radius: 8px; }
   @keyframes flicker {
@@ -783,7 +783,7 @@
       btn.classList.remove('blowing');
       btn.classList.add('out');
       queuePhoto(index);
-    }, 3000);
+    }, 1200);
   }
 
   function queuePhoto(index) {
